@@ -1,7 +1,7 @@
 {
     "name": "node-slice",
     "description": "🔨 Short version of your strings!",
-    "version": "2.0.3",
+    "version": "2.1.0",
     "license": "MIT",
     "author": {
         "name": "Piotr Kowalski",
