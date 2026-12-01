@@ -15,7 +15,8 @@
         "build:prod": "webpack --mode production --no-devtool",
         "watch": "webpack -w",
         "test": "vitest run",
-        "coverage": "vitest run --coverage"
+        "coverage": "vitest run --coverage",
+        "prepack": "npm run build"
     },
     "devDependencies": {
         "@vitest/coverage-v8": "^2.1.5",
