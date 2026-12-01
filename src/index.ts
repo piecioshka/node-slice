@@ -1,13 +1,12 @@
 /**
- * @author $AUTHOR$
- * @name $NAME$
- * @description $DESCRIPTION$
- * @version $VERSION$
- * @license $LICENSE$
+ * node-slice - short version of your strings.
+ *
  * @example
- * const slice = require('node-slices');
+ * const slice = require('node-slice');
  * slice('the best cookie in the world', 9); // => "the best..."
  */
+
+const ELLIPSIS = "...";
 
 /**
  * Verify condition, and throw an error on failure.
@@ -26,7 +25,25 @@ function trim(source: string): string {
 }
 
 /**
- * Cut passed string and put 3 dots (...) instead of replace chars.
+ * Split text into user-perceived characters (grapheme clusters), so emoji,
+ * flags and letters with combining marks are never cut in half. Falls back
+ * to code points when `Intl.Segmenter` is not available.
+ */
+function toCharacters(source: string): string[] {
+    if (typeof Intl === "object" && typeof Intl.Segmenter === "function") {
+        const segmenter = new Intl.Segmenter(undefined, {
+            granularity: "grapheme",
+        });
+        return Array.from(segmenter.segment(source), (s) => s.segment);
+    }
+    return Array.from(source);
+}
+
+/**
+ * Shorten the text to at most `length` characters and append "..." when
+ * anything was cut. The ellipsis is not counted in `length`. Characters are
+ * counted as graphemes. By default the text is cut on the last space; pass
+ * `isForce = true` to cut exactly at `length`, also in the middle of a word.
  */
 export = function slice(
     source: string,
@@ -35,29 +52,31 @@ export = function slice(
 ): string {
     assert(typeof source === "string", "source is not a string");
     assert(typeof length === "number", "length is not a number");
+    assert(length >= 0, "length must be a non-negative number");
 
-    let lastSpaceIndex;
+    const chars = toCharacters(source);
 
-    // When source is longer than limit, return it
-    if (source.length < length) {
+    // When source fits in the limit, return it
+    if (chars.length <= length) {
         return source;
     }
 
     // Slice source text using second param
-    const text = source.slice(0, length);
+    const kept = chars.slice(0, length);
+    const text = kept.join("");
 
     // If we don't cut in the middle of word, add ellipsis
-    if (source[length] === " " || text[length - 1] === " ") {
-        return trim(text) + "...";
+    if (chars[kept.length] === " " || kept[kept.length - 1] === " ") {
+        return trim(text) + ELLIPSIS;
     }
 
     if (!isForce) {
-        lastSpaceIndex = text.lastIndexOf(" ");
+        const lastSpaceIndex = kept.lastIndexOf(" ");
 
         if (lastSpaceIndex !== -1) {
-            return text.slice(0, lastSpaceIndex) + "...";
+            return kept.slice(0, lastSpaceIndex).join("") + ELLIPSIS;
         }
     }
 
-    return text + "...";
-}
+    return text + ELLIPSIS;
+};
